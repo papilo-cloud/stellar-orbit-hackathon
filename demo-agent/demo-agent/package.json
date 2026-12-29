@@ -1,0 +1,27 @@
+{
+  "name": "demo-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo AI agent that pays x402 endpoints from a firewalled Stellar smart account",
+  "scripts": {
+    "test": "vitest run",
+    "seller": "node --no-network-family-autoselection --dns-result-order=ipv4first --env-file=.env src/cli.js seller",
+    "agent": "node --no-network-family-autoselection --dns-result-order=ipv4first --env-file=.env src/cli.js agent",
+    "make-fixture": "node scripts/make-fixture.mjs",
+    "inspect": "node --no-network-family-autoselection --dns-result-order=ipv4first --env-file=.env src/cli.js inspect",
+    "whoami": "node --env-file=.env src/cli.js whoami"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/core": "2.34.0",
+    "@x402/express": "2.34.0",
+    "@x402/fetch": "2.34.0",
+    "@x402/stellar": "2.34.0",
+    "express": "^5.3.0",
+    "smart-account-kit": "^0.11.1"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
