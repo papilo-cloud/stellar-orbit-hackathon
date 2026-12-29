@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  /* Ink: a cold, slightly blue-leaning near-black scale — a SOC console
+     reads as calm and dense, not playful. Avoid flat #000/#111. */
+  --color-ink-950: #0a0e14;
+  --color-ink-900: #10151d;
+  --color-ink-800: #1a212c;
+  --color-ink-700: #2a3340;
+  --color-ink-500: #5b6b80;
+  --color-ink-400: #7d8da1;
+  --color-ink-200: #c3cdd9;
+  --color-ink-100: #dde3eb;
+  --color-ink-50: #f2f5f8;
+
+  /* Accent: a restrained cyan-leaning blue, used sparingly for the one
+     interactive affordance (connect wallet, submit) — not decoration. */
+  --color-accent-600: #4fb3bf;
+  --color-accent-500: #6cc5cf;
+
+  /* Signal colors carry real meaning here (allow/deny), so they're kept
+     out of the ink/accent scales entirely to stay unambiguous. */
+  --color-signal-allow: #4caf7d;
+  --color-signal-deny: #e2685f;
+
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+}

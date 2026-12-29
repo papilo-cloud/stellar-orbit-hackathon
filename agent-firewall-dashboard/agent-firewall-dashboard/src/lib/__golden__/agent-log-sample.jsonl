@@ -1,0 +1,5 @@
+{"ts":"2026-12-17T09:00:00.000Z","scenario":"burst","attempt":1,"url":"http://localhost:4021/api/data","outcome":"paid","code":null,"reason":"ok","label":"Paid","txHash":"tx-aaa","status":200}
+{"ts":"2026-12-17T09:00:01.000Z","scenario":"burst","attempt":2,"url":"http://localhost:4021/api/data","outcome":"paid","code":null,"reason":"ok","label":"Paid","txHash":"tx-bbb","status":200}
+{"ts":"2026-12-17T09:00:02.000Z","scenario":"burst","attempt":3,"url":"http://localhost:4021/api/data","outcome":"denied","code":4103,"reason":"rate_spike","label":"Too many payments in the rate window"}
+{"ts":"2026-12-17T09:00:03.000Z","scenario":"rogue","attempt":1,"url":"http://localhost:4021/api/rogue","outcome":"denied","code":4101,"reason":"not_allowed","label":"Destination is not on the allow-list"}
+{"ts":"2026-12-17T09:00:04.000Z","scenario":"pay","attempt":1,"url":"http://localhost:4021/api/data","outcome":"error","code":null,"reason":"insufficient_balance","label":"CACC has too little of the token — fund the smart account"}
