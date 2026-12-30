@@ -1,16 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRef } from 'react'
-import { fetchPolicyEvents, getLatestLedger } from '@/lib/sorobanClient'
-import { decodePolicyEvent } from '@/lib/decodeEvent'
+import { fetchTransferEvents, getLatestLedger } from '@/lib/sorobanClient'
+import { decodeTransferEvent } from '@/lib/decodeEvent'
 import { config, isConfigured } from '@/lib/config'
 
-const LEDGER_LOOKBACK = 100 // ~roughly a few minutes of history on first load
+const LEDGER_LOOKBACK = 17_280 // ~1 day of history on first load (720 ledgers is about an hour)
 
 /**
- * Polls the policy contract for decision events and keeps a running,
- * deduplicated, newest-first list in memory. This client-side cache is
- * what lets the dashboard show history beyond Soroban RPC's retention
- * window — see lib/sorobanClient.js for why there's no backend indexer.
+ * Polls the token contract for transfers out of the smart account and keeps a
+ * running, deduplicated, newest-first list in memory. The client-side cache is
+ * what lets the dashboard show history beyond Soroban RPC's retention window.
+ *
+ * These are the payments the account actually made. Every one passed the
+ * firewall policy if it went through the agent's rule; a transfer the OWNER
+ * signed directly with the passkey also appears here, since transfer events do
+ * not say which rule authorized them.
  */
 export function usePolicyFeed() {
   const cacheRef = useRef(new Map()) // id -> PolicyDecision
@@ -24,23 +28,25 @@ export function usePolicyFeed() {
         lastLedgerRef.current = Math.max(latest - LEDGER_LOOKBACK, 1)
       }
 
-      const rawEvents = await fetchPolicyEvents({
+      const { events, latestLedger, limit } = await fetchTransferEvents({
         startLedger: lastLedgerRef.current,
-        contractId: config.policyContractId,
+        tokenId: config.tokenContractId,
+        accountId: config.smartAccountContractId,
       })
 
-      for (const raw of rawEvents) {
-        const decoded = decodePolicyEvent(raw)
+      for (const raw of events) {
+        const decoded = decodeTransferEvent(raw, { smartAccount: config.smartAccountContractId })
         if (decoded) cacheRef.current.set(decoded.id, decoded)
-        lastLedgerRef.current = Math.max(
-          lastLedgerRef.current,
-          raw.ledger + 1
-        )
+        lastLedgerRef.current = Math.max(lastLedgerRef.current, raw.ledger + 1)
       }
 
-      return Array.from(cacheRef.current.values()).sort(
-        (a, b) => b.ledger - a.ledger
-      )
+      // A short page means we have seen everything up to the latest ledger, so
+      // the next poll can start after it instead of rescanning the same range.
+      if (events.length < limit && latestLedger) {
+        lastLedgerRef.current = Math.max(lastLedgerRef.current, latestLedger + 1)
+      }
+
+      return Array.from(cacheRef.current.values()).sort((a, b) => b.ledger - a.ledger)
     },
     enabled: isConfigured,
     refetchInterval: config.pollIntervalMs,
