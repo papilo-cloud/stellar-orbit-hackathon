@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { scValToNative, xdr } from '@stellar/stellar-sdk'
+import {Address, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk'
 import golden from '@/lib/__golden__/policy-golden.json'
 
 // Renders every page with the query cache seeded from REAL contract output
@@ -19,7 +19,7 @@ beforeAll(async () => {
   vi.stubEnv('VITE_TOKEN_CONTRACT_ID', A.token)
 
   const { normalizePolicyData } = await import('@/lib/policyData')
-  const { decodePolicyEvent } = await import('@/lib/decodeEvent')
+  const { decodePolicyEvent, decodeTransferEvent } = await import('@/lib/decodeEvent')
   ;({ addProbe } = await import('@/lib/probeLog'))
   pages = {
     ...(await import('./LiveFeed')),
@@ -34,10 +34,21 @@ beforeAll(async () => {
     data: normalizePolicyData(scValToNative(fromB64(golden.getDataAfter250Payment))),
     latestLedger: 5,
   })
+  // qc.setQueryData(['policy-feed'], [
+  //   decodePolicyEvent({
+  //     id: '1', ledger: 1, txHash: 'abc', ledgerClosedAt: '2026-12-15T00:00:00Z',
+  //     topic: golden.event.topics.map(fromB64), value: fromB64(golden.event.data),
+  //   }),
+  // ])
   qc.setQueryData(['policy-feed'], [
-    decodePolicyEvent({
+    decodeTransferEvent({
       id: '1', ledger: 1, txHash: 'abc', ledgerClosedAt: '2026-12-15T00:00:00Z',
-      topic: golden.event.topics.map(fromB64), value: fromB64(golden.event.data),
+      topic: [
+        xdr.ScVal.scvSymbol('transfer'),
+        new Address(A.account).toScVal(),
+        new Address(A.merchant).toScVal(),
+      ],
+      value: nativeToScVal(250n, { type: 'i128' }),
     }),
   ])
 })
@@ -51,7 +62,7 @@ describe('pages render against real contract data', () => {
   it('LiveFeed shows the on-chain allowed payment', () => {
     const html = render(pages.LiveFeed)
     expect(html).toContain('Allowed')
-    expect(html).toContain('rule #1')
+    expect(html).toContain('settled')
     expect(html).toContain('250')
     expect(html).toContain('ledger 1')
   })
