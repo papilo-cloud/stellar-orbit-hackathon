@@ -51,6 +51,6 @@ async function connect() {
 }
 
 export function useWallet() {
-  const s = useSyncExternalStore(subscribe, getSnapshot)
+  const s = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
   return { ...s, connect }
 }
