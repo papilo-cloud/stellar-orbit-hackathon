@@ -45,8 +45,8 @@ All on **Stellar testnet**. Explorer: `https://stellar.expert/explorer/testnet/.
 |---|---|
 | Smart account | `CBBYGK537YIQTK2XU5E2FOS7MFONLPME5E3DMCP5TYRMCWUF6M5RDJ6V` |
 | Token (testnet USDC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
-| Firewall policy (current) | `TODO_NEW_POLICY_CONTRACT_ID` |
-| Agent context rule | `TODO_NEW_RULE_ID` |
+| Firewall policy (current) | `CBSKGK46KY5FW6XYLTNW762PYEFHIP7D6FHOSO7AUW6U6CSUTRQQ5C2Q` |
+| Agent context rule | `2` |
 | Ed25519 verifier | `CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4` |
 | WebAuthn verifier | `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F` |
 | Agent public key | `GAGDBTUHIVLOEQOK6IXEM5XBVJYNVKFXEX3JAGV3QE6C5RQPUPFE4JHB` |
@@ -79,7 +79,6 @@ Denied payments are refused during simulation, so **nothing is submitted and the
 
 - **Unaudited**, including `smart-account-kit`, whose authors also flag it unaudited. Testnet only. Do not use with real funds.
 - On the **x402 path**, a denial is reported as `auth_rejected` because the x402 client does not expose the diagnostic events. The exact code (`rate_spike`, `not_allowed`, `over_limit`) is shown by `scripts/direct-transfer.mjs`.
-- **Dashboard Live feed**: TODO. The feed was built around an on-chain `firewall_decision` event that the policy no longer emits (see above). Allowed payments should be read from the token's own `transfer` events. *(Delete this line once the feed is updated.)*
 - One monitored rule per dashboard deployment. One token per rule.
 - History is capped at 815 entries per window; a full window refuses further payments until entries age out.
 - Idle policy storage can be archived after about 30 days and needs a restore.
@@ -179,5 +178,3 @@ Full design, enforcement pipeline, error-code table and security model: **[ARCHI
 - Everything here is **unaudited** and for **testnet** use.
 
 ## License
-
-TODO: add a `LICENSE` file (e.g. MIT or Apache-2.0).
