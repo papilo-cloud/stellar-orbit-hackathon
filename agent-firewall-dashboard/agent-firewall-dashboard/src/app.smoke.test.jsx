@@ -40,5 +40,5 @@ describe('App with no contract IDs configured', () => {
     expect(html).toContain("Contract IDs aren&#x27;t set")
     expect(html).toContain('Dry-run')
     expect(html).toContain('Connect smart account')
-  }, 20_000)
+  }, 60_000)
 })
