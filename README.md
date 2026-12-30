@@ -106,7 +106,46 @@ cd ../agent-firewall-dashboard && npm install && npm test
 
 Open the transactions above on stellar.expert. The paid x402 transaction shows the smart account's `__check_auth` calling the Ed25519 verifier and the policy's `enforce`, with only a token `transfer` event.
 
-### 3. Full live demo (your own deployment)
+### 3. Try it without deploying anything (fastest path)
+
+The contracts in the table above are already live on Stellar testnet. You can
+inspect them with the dashboard in read-only mode: no Rust, Stellar CLI,
+funds or keys needed.
+
+```bash
+cd agent-firewall-dashboard
+npm install
+cat > .env <<'EOF'
+VITE_STELLAR_NETWORK=testnet
+VITE_SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
+VITE_SMART_ACCOUNT_CONTRACT_ID=CBBYGK537YIQTK2XU5E2FOS7MFONLPME5E3DMCP5TYRMCWUF6M5RDJ6V
+VITE_POLICY_CONTRACT_ID=CBSKGK46KY5FW6XYLTNW762PYEFHIP7D6FHOSO7AUW6U6CSUTRQQ5C2Q
+VITE_TOKEN_CONTRACT_ID=CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+VITE_AGENT_RULE_ID=2
+EOF
+npm run dev
+```
+
+Open the printed local URL. Without connecting a wallet you can:
+
+- **Live feed**: recent payments the smart account settled, read from the
+  token's `transfer` events. *(Testnet RPC keeps events for a limited time, so
+  older payments may drop off the feed. The transaction hashes above stay
+  verifiable on stellar.expert.)*
+- **Policy**: the live spending limit, rate limit, allow-list, and how much of
+  each is used right now.
+- **Dry-run**: ask "what would the policy decide?" for any destination and
+  amount. It simulates the real on-chain policy and shows the reason for a
+  denial (not allow-listed, over the limit, rate spike) without spending
+  anything. Results are stored in your browser only.
+- **Import agent log**: load `src/lib/__golden__/agent-log-sample.jsonl` to see
+  how the agent's refused payments appear next to on-chain ones.
+
+What needs your own deployment: sending payments (the agent's key is private)
+and changing the policy (needs the account owner's passkey). For that, follow
+**Full live demo** below.
+
+### 4. Full live demo (your own deployment)
 
 1. **Deploy the policy:** `cd firewall-policy && scripts/deploy-policy.sh <identity> testnet`. Note the printed contract ID.
 2. **Dashboard:** `cd agent-firewall-dashboard && cp .env.example .env`, fill the variables below, then `npm run dev`. In **Setup**: create or connect the smart account (passkey), then install the agent rule (agent public key, token, policy, limits, allow-list). Put the printed rule ID in both env files.
