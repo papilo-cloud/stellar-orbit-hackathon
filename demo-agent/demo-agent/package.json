@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "description": "Demo AI agent that pays x402 endpoints from a firewalled Stellar smart account",
   "scripts": {
     "test": "vitest run",

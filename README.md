@@ -178,3 +178,4 @@ Full design, enforcement pipeline, error-code table and security model: **[ARCHI
 - Everything here is **unaudited** and for **testnet** use.
 
 ## License
+MIT, see [LICENSE](./LICENSE)
