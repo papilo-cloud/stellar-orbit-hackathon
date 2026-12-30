@@ -1,8 +1,6 @@
 # Agent Payment Firewall: Architecture & Documentation
 
 > **Stellar Hacks: Full Orbit entry.** Spend-limited, allow-listed, rate-limited payment authority for AI agents that pay over x402, enforced **on-chain** by a Soroban policy contract.
->
-> Status as of December 2026: contract, dashboard and agent are built and tested offline, **and the core flow has been run on Stellar testnet**: an x402 payment settled through a real facilitator with the policy enforcing inside the smart account, and denials confirmed on-chain. See [§8 Verification](#8-verification) for exactly what is and is not proven, and [§11](#11-limitations-and-roadmap) for open items.
 
 ---
 
@@ -239,7 +237,7 @@ No backend. Reads via Soroban RPC; admin writes are signed by the owner's passke
 
 | Tab | Shows / does | Data source |
 |---|---|---|
-| **Live feed** | Allowed payments, plus denials from dry-runs and imported agent logs | Token `transfer` events from the smart account (**pending, see §11**), local dry-run store, agent-log import |
+| **Live feed** | Allowed payments, plus denials from dry-runs and imported agent logs | Token `transfer` events from the smart account, local dry-run store, agent-log import |
 | **Dry-run** | "What would the policy decide for this payment?" with one-click scenarios | Simulates the policy's `enforce` against live state |
 | **Policy** | Current limits and allow-list; change them | `get_data` via simulation; `set_*` via the account |
 | **Near misses** | Denials, and allowed payments that left < 10% of the limit | Feed + policy data |
@@ -368,7 +366,7 @@ An **emergency stop** needs no new feature: set the allow-list to empty and ever
 
 | Signal | Source | Caveat |
 |---|---|---|
-| Allowed payments | Token `transfer` events where the sender is the smart account (**pending**, §11) | On-chain, authoritative; shows amount and destination |
+| Allowed payments | Token `transfer` events where the sender is the smart account | On-chain, authoritative; shows amount and destination |
 | Policy position (spent / remaining / calls) | `get_data` via simulation | Computed with the contract's own window rule |
 | "What if" denials | Dry-run: simulate `enforce` | Commits nothing, so it never consumes budget; a rate spike appears only if real payments already filled the window |
 | Real denials | Import the agent's log | Only the agent knows; imports **denials only** (paid attempts come from chain data, errors aren't payment decisions) |
@@ -467,7 +465,6 @@ Run `cargo test` and `npm test` in each project for current counts.
 ### 8.3 Not verified
 
 - **Dashboard Live feed** against the current no-event policy: it is being moved to token `transfer` events (§11) and has not been run against live data.
-- **Dashboard Setup flow** (`createWallet`, `rules.add`): written from the kit's documented API; the shape of the install call is proven against the real OZ account, and the rule was installed on testnet, but the Setup tab's end-to-end behaviour should be confirmed before relying on it.
 - **Specific denial codes on the x402 path:** the x402 client does not expose diagnostic events, so denials there show as `auth_rejected`.
 - Behaviour on **mainnet** or with other facilitators.
 
@@ -477,8 +474,8 @@ Run `cargo test` and `npm test` in each project for current counts.
 |---|---|
 | Smart account | `CBBYGK537YIQTK2XU5E2FOS7MFONLPME5E3DMCP5TYRMCWUF6M5RDJ6V` |
 | Token (testnet USDC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
-| Firewall policy (current, emits no events) | `TODO_NEW_POLICY_CONTRACT_ID` |
-| Agent context rule | `TODO_NEW_RULE_ID` |
+| Firewall policy (current, emits no events) | `CBSKGK46KY5FW6XYLTNW762PYEFHIP7D6FHOSO7AUW6U6CSUTRQQ5C2Q` |
+| Agent context rule | `2` |
 | Ed25519 verifier | `CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4` |
 | WebAuthn verifier | `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F` |
 | Agent public key | `GAGDBTUHIVLOEQOK6IXEM5XBVJYNVKFXEX3JAGV3QE6C5RQPUPFE4JHB` |
@@ -579,7 +576,6 @@ Order matters: the rate window (about an hour) and the spend window (about a day
 **Known limitations**
 
 - **Unaudited**, testnet only.
-- **Dashboard Live feed is not yet on the no-event design.** It was built around an on-chain `firewall_decision` event that no longer exists. It must read the token's `transfer` events (sender = the smart account) instead; the related JS decode tests and golden vector need updating.
 - **Denial reasons on the x402 path** are logged as `auth_rejected`: the x402 client does not expose the diagnostic events. Exact codes are available through `direct-transfer.mjs`.
 - **Code recovery scans event bytes** for a contract-error value in the 4100-4110 range. It works against real captured events but is a pragmatic decode, not a full XDR parse.
 - **Dry-runs don't consume budget**, so a rate-spike demo needs real payments.
@@ -591,12 +587,11 @@ Order matters: the rate window (about an hour) and the spend window (about a day
 
 **Roadmap**
 
-1. Move the Live feed to token `transfer` events and update its tests and the golden vector.
-2. Surface the agent's denials live (agent reporting to a small service) instead of file import, and recover specific codes on the x402 path.
-3. Multi-agent view (several rules, one dashboard).
-4. Per-destination caps (allow-list as a map to limits), time-of-day windows.
-5. One-click "pause agent" and alerting on near-misses.
-6. Independent review of the policy before any mainnet use.
+1. Surface the agent's denials live (agent reporting to a small service) instead of file import, and recover specific codes on the x402 path.
+2. Multi-agent view (several rules, one dashboard).
+3. Per-destination caps (allow-list as a map to limits), time-of-day windows.
+4. One-click "pause agent" and alerting on near-misses.
+5. Independent review of the policy before any mainnet use.
 
 ---
 
