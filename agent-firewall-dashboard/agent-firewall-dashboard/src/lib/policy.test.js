@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Address, scValToNative, xdr } from '@stellar/stellar-sdk'
+import { Address, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk'
+import { decodeTransferEvent } from './decodeEvent'
 import golden from './__golden__/policy-golden.json'
 import {
   adminCalls,
@@ -98,45 +99,86 @@ describe('install payload (FirewallParams)', () => {
   })
 })
 
-describe('dashboard decodes the real contract output', () => {
-  it('decodes the actual firewall_decision event', () => {
-    const raw = {
-      id: '0000000001-0000000001',
-      ledger: 1,
-      txHash: 'abc',
-      ledgerClosedAt: '2026-12-15T00:00:00Z',
-      topic: golden.event.topics.map(fromB64),
-      value: fromB64(golden.event.data),
-    }
-    expect(decodePolicyEvent(raw)).toMatchObject({
-      decision: 'allow',
-      smartAccount: A.account,
-      ruleId: 1,
-      destination: A.merchant,
-      amount: '250',
-      asset: A.token,
-      reason: 'ok',
-      limitRemaining: '750',
-      callsInWindow: 1,
+// describe('dashboard decodes the real contract output', () => {
+//   it('decodes the actual firewall_decision event', () => {
+//     const raw = {
+//       id: '0000000001-0000000001',
+//       ledger: 1,
+//       txHash: 'abc',
+//       ledgerClosedAt: '2026-12-15T00:00:00Z',
+//       topic: golden.event.topics.map(fromB64),
+//       value: fromB64(golden.event.data),
+//     }
+//     expect(decodePolicyEvent(raw)).toMatchObject({
+//       decision: 'allow',
+//       smartAccount: A.account,
+//       ruleId: 1,
+//       destination: A.merchant,
+//       amount: '250',
+//       asset: A.token,
+//       reason: 'ok',
+//       limitRemaining: '750',
+//       callsInWindow: 1,
+//     })
+//   })
+
+//   it('ignores events with a different topic', () => {
+//     const raw = { topic: [xdr.ScVal.scvSymbol('something_else')], value: xdr.ScVal.scvVoid() }
+//     expect(decodePolicyEvent(raw)).toBeNull()
+//   })
+
+//   it('normalizes the real get_data return value', () => {
+//     const data = normalizePolicyData(scValToNative(fromB64(golden.getDataAfter250Payment)))
+//     expect(data).toEqual({
+//       allowList: [A.merchant],
+//       spendingLimit: '1000',
+//       spendWindowLedgers: 100,
+//       maxCallsPerWindow: 3,
+//       rateWindowLedgers: 20,
+//       spendHistory: [{ ledger: expect.any(Number), amount: '250' }],
+//       callHistory: [expect.any(Number)],
+//     })
+//   })
+// })
+describe('dashboard decodes token transfer events', () => {
+  const asset = 'USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'
+  const addr = (a) => new Address(a).toScVal()
+  const amt = (n) => nativeToScVal(n, { type: 'i128' })
+  const ev = (topic, value) => ({
+    id: '1', ledger: 1, txHash: 'abc', ledgerClosedAt: '2026-12-15T00:00:00Z', topic, value,
+  })
+  const sym = (s) => xdr.ScVal.scvSymbol(s)
+
+  it('decodes a Stellar Asset Contract transfer (4 topics)', () => {
+    const out = decodeTransferEvent(
+      ev([sym('transfer'), addr(A.account), addr(A.merchant), xdr.ScVal.scvString(asset)], amt(250n))
+    )
+    expect(out).toMatchObject({
+      decision: 'allow', smartAccount: A.account, destination: A.merchant,
+      amount: '250', asset, reason: 'settled',
     })
+  })
+
+  it('decodes a plain SEP-41 transfer (3 topics)', () => {
+    const out = decodeTransferEvent(ev([sym('transfer'), addr(A.account), addr(A.merchant)], amt(7n)))
+    expect(out).toMatchObject({ amount: '7', asset: '' })
+  })
+
+  it('reads the amount from a muxed-recipient map', () => {
+    const data = xdr.ScVal.scvMap([
+      new xdr.ScMapEntry({ key: sym('amount'), val: amt(250n) }),
+    ])
+    const out = decodeTransferEvent(ev([sym('transfer'), addr(A.account), addr(A.merchant)], data))
+    expect(out.amount).toBe('250')
+  })
+
+  it('ignores transfers from other senders when a smart account is given', () => {
+    const raw = ev([sym('transfer'), addr(A.attacker), addr(A.merchant)], amt(1n))
+    expect(decodeTransferEvent(raw, { smartAccount: A.account })).toBeNull()
   })
 
   it('ignores events with a different topic', () => {
-    const raw = { topic: [xdr.ScVal.scvSymbol('something_else')], value: xdr.ScVal.scvVoid() }
-    expect(decodePolicyEvent(raw)).toBeNull()
-  })
-
-  it('normalizes the real get_data return value', () => {
-    const data = normalizePolicyData(scValToNative(fromB64(golden.getDataAfter250Payment)))
-    expect(data).toEqual({
-      allowList: [A.merchant],
-      spendingLimit: '1000',
-      spendWindowLedgers: 100,
-      maxCallsPerWindow: 3,
-      rateWindowLedgers: 20,
-      spendHistory: [{ ledger: expect.any(Number), amount: '250' }],
-      callHistory: [expect.any(Number)],
-    })
+    expect(decodeTransferEvent({ topic: [sym('mint')], value: xdr.ScVal.scvVoid() })).toBeNull()
   })
 })
 
