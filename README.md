@@ -6,6 +6,8 @@ Built for **Stellar Hacks: Full Orbit**. Testnet only. **Not audited.**
 
 ---
 
+![Live feed: settled payments, agent denials and dry-runs](docs/screenshots/live-feed.jpg)
+
 ## What it does
 
 An AI agent that buys API access over [x402](https://developers.stellar.org/docs/build/agentic-payments/x402) needs authority to move money. Giving it an ordinary key means one prompt injection or bug can drain the account.
